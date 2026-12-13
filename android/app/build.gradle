@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+def ks = System.getenv("LOTTO_KEYSTORE")
+
+android {
+    namespace 'io.github.havablast131.lotto'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.havablast131.lotto'
+        minSdk 24
+        targetSdk 36
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        versionName "1.0." + (System.getenv("VERSION_CODE") ?: "1")
+    }
+
+    signingConfigs {
+        release {
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("LOTTO_STORE_PASSWORD")
+                keyAlias System.getenv("LOTTO_KEY_ALIAS")
+                keyPassword System.getenv("LOTTO_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (ks) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
