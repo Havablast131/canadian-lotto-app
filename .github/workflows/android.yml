@@ -39,11 +39,13 @@ jobs:
           LOTTO_STORE_PASSWORD: ${{ secrets.LOTTO_STORE_PASSWORD }}
           LOTTO_KEY_PASSWORD: ${{ secrets.LOTTO_STORE_PASSWORD }}
           LOTTO_KEY_ALIAS: upload
-        run: gradle --no-daemon assembleDebug bundleRelease
+        run: gradle --no-daemon assembleRelease bundleRelease
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Lotto-Numbers-1.0.${{ github.run_number }}.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: phone-test-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: android-apk
+          path: Lotto-Numbers-1.0.${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
           name: play-store-aab
