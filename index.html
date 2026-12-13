@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canadian lotto number app</title>
+<meta name="claude:search" content="A Canadian lottery number tool for Lotto 6/49 and Lotto Max. It shows how often every number has been drawn as a grid of coloured lotto balls, lists hot, cold and overdue numbers, makes number picks, and checks your own numbers against past draws. Like a lottery statistics and quick pick app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#efebe5);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d3cec6,#3a3530);--mute:light-dark(#5f5850,#a89f94);--red:#c8371e;--ball:light-dark(#f4f1ec,#2c2824)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.05;margin:0}h2{font-size:26px;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input{font:inherit}button{cursor:pointer;min-height:44px;border-radius:999px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);padding:0 18px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.b{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:700;font-size:15px;background:var(--ball);border:2px solid var(--line)}
+.b.r{background:var(--red);color:#fff;border-color:var(--red)}.b.k{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mute{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff;padding:22px 0 26px}
+header h1{font-size:clamp(32px,6vw,50px);font-weight:800}
+header p{margin:8px 0 16px;max-width:62ch}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{background:transparent;color:#fff;border-color:#fff}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--red)}
+.facts{display:flex;gap:28px;flex-wrap:wrap;margin-top:18px}
+.facts b{display:block;font-size:30px;line-height:1.1}
+.facts span{font-size:14px;opacity:.9}
+</style>
+<header><div class="wrap">
+<h1>Every winning number, counted</h1>
+<p id="intro">Lotto 6/49 since the first draw on June 12, 1982, and Lotto Max since it switched to 52 balls. Tap any ball to add it to your picks.</p>
+<div class="tabs"><button id="t649" aria-pressed="true">Lotto 6/49</button><button id="tmax" aria-pressed="false">Lotto Max</button></div>
+<div class="facts" id="facts"></div>
+</div></header>
+
+<style>
+.grid-sec{padding:24px 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.cell{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;border:2px solid transparent;background:transparent;min-height:auto;font-weight:400}
+.cell .b{width:46px;height:46px;font-size:17px;border:0;color:#141210}
+.cell small{font-size:13px;color:var(--mute)}
+.cell[aria-pressed=true]{border-color:var(--red);background:var(--panel)}
+.scale{display:inline-block;width:120px;height:12px;border-radius:6px;background:linear-gradient(90deg,#9cc3e6,#f3efe6,#f2a08f,#c8371e)}
+</style>
+<section class="grid-sec"><div class="wrap">
+<h2 id="gridTitle">How often each number has come up</h2>
+<div class="legend"><span class="mute">Drawn less</span><span class="scale"></span><span class="mute">Drawn more</span><span class="mute" id="gridNote"></span></div>
+<div id="grid"></div>
+</div></section>
+
+<style>
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;padding-bottom:24px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.list{display:grid;gap:8px;margin-top:6px}
+.list div{display:flex;align-items:center;gap:10px}
+.list .bar{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.list .bar i{display:block;height:100%;background:var(--red)}
+</style>
+<section><div class="wrap three">
+<div class="panel"><h2>Hot</h2><p class="mute">Drawn the most times.</p><div class="list" id="hot"></div></div>
+<div class="panel"><h2>Cold</h2><p class="mute">Drawn the fewest times.</p><div class="list" id="cold"></div></div>
+<div class="panel"><h2>Overdue</h2><p class="mute">Longest wait since it last came up.</p><div class="list" id="due"></div></div>
+</div></section>
+
+<style>
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;padding-bottom:24px}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.go{background:var(--red);border-color:var(--red);color:#fff}
+#lines{display:grid;gap:10px;margin-top:12px}
+#mine{min-height:52px;padding:6px 0}
+#result{margin-top:12px}
+#result .hit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.b.s{width:34px;height:34px;font-size:14px}
+</style>
+<section><div class="wrap picker">
+<div class="panel">
+<h2>Make picks</h2>
+<p class="mute">Builds lines from the counts above.</p>
+<div class="modes" id="modes"></div>
+<div class="row"><button class="go" id="gen">Make 3 lines</button><button id="copy">Copy</button><span class="mute" id="copied"></span></div>
+<div id="lines"></div>
+</div>
+<div class="panel">
+<h2>Check your numbers</h2>
+<p class="mute" id="checkNote"></p>
+<div class="row" id="mine"></div>
+<div class="row"><button class="go" id="check">Check against past draws</button><button id="clear">Clear</button><button id="lucky">Quick pick</button></div>
+<div id="result"></div>
+</div>
+</div></section>
+
+<style>
+.draws{padding-bottom:24px}
+#draws{display:grid;gap:0}
+#draws div{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+#draws time{width:110px;font-weight:600}
+#more{margin-top:10px}
+</style>
+<section class="draws"><div class="wrap"><div class="panel">
+<h2>Recent draws</h2><p class="mute">Red ball is the bonus. Your picked numbers show in black.</p>
+<div id="draws"></div><button id="more">Show more</button>
+</div></div></section>
+
+<style>
+footer{background:var(--ink);color:var(--bg);padding:24px 0 34px}
+footer p{max-width:72ch;margin:0 0 10px}
+footer a{color:inherit}
+</style>
+<footer><div class="wrap">
+<p><b>The honest part.</b> Draws are done by a random number generator, so every line has exactly the same chance each draw, whatever came up before. "Hot", "cold" and "overdue" describe the past only. <span id="odds"></span></p>
+<p class="mute" style="color:inherit;opacity:.75">Data: all-time 6/49 counts and draw results from <a href="https://ca.lottonumbers.com/lotto-649/statistics">lottonumbers.com</a>, through 6/49 on Dec 9, 2026 and Lotto Max on Dec 8, 2026. Always confirm a ticket with your lottery retailer or OLG / Atlantic Lottery.</p>
+</div></footer>
+<script>
+{
+const D={"c649":[511,529,554,559,524,521,564,539,571,550,526,538,526,498,534,525,536,521,539,570,559,543,570,527,527,541,569,522,536,536,587,536,544,592,543,558,555,569,539,581,565,552,568,549,605,577,559,544,562],"d649":[["2026-12-09",[4,12,24,37,41,44],1],["2026-12-05",[20,25,27,33,36,41],4],["2026-12-02",[16,21,24,32,35,46],12],["2026-11-28",[9,15,19,22,37,46],14],["2026-11-25",[9,23,24,25,30,43],32],["2026-11-21",[9,11,20,23,38,39],47],["2026-11-18",[10,25,28,37,42,49],32],["2026-11-14",[1,8,9,21,38,47],10],["2026-11-11",[2,3,21,34,40,44],1],["2026-11-07",[9,15,20,23,26,31],6],["2026-11-04",[1,3,22,28,36,41],48],["2026-10-31",[1,3,4,15,16,37],26],["2026-10-28",[1,10,18,21,22,49],20],["2026-10-24",[9,20,22,29,37,47],32],["2026-10-21",[1,10,18,22,33,37],47],["2026-10-17",[5,22,23,26,29,37],48],["2026-10-14",[5,25,26,27,29,46],16],["2026-10-10",[12,18,23,27,28,45],32],["2026-10-07",[3,8,11,20,33,49],14],["2026-10-03",[1,4,7,23,28,37],38],["2026-09-30",[4,9,12,39,43,46],28],["2026-09-26",[11,12,18,19,45,46],38],["2026-09-23",[11,20,32,35,38,45],9],["2026-09-19",[1,4,13,18,25,42],29],["2026-09-16",[3,5,19,32,46,48],9],["2026-09-12",[1,3,17,20,26,32],5],["2026-09-09",[14,18,27,35,41,47],17],["2026-09-05",[5,10,17,34,42,49],44],["2026-09-02",[6,8,9,14,17,25],16],["2026-08-29",[16,20,23,24,25,33],21],["2026-08-26",[2,14,30,33,41,45],39],["2026-08-22",[11,13,21,31,34,45],5],["2026-08-19",[6,7,10,32,33,36],11],["2026-08-15",[1,9,17,34,36,43],24],["2026-08-12",[6,13,28,34,45,48],46],["2026-08-08",[3,7,18,24,45,48],29],["2026-08-05",[12,30,31,35,41,48],21],["2026-08-01",[8,22,37,41,43,44],12],["2026-07-29",[6,8,13,15,20,37],10],["2026-07-25",[1,8,9,24,36,37],25],["2026-07-22",[9,25,29,30,33,44],10],["2026-07-18",[15,27,29,33,46,49],21],["2026-07-15",[12,15,17,21,28,38],41],["2026-07-11",[5,10,11,33,34,41],25],["2026-07-08",[15,19,25,37,41,42],3],["2026-07-04",[4,5,27,29,38,47],35],["2026-07-01",[3,10,14,20,30,45],8],["2026-06-27",[14,22,27,29,37,46],20],["2026-06-24",[9,20,28,29,36,42],1],["2026-06-20",[9,15,26,27,35,42],17],["2026-06-17",[2,14,23,26,42,48],25],["2026-06-13",[1,5,9,17,36,46],12],["2026-06-10",[4,9,33,39,40,48],1],["2026-06-06",[9,27,30,33,45,47],20],["2026-06-03",[3,5,6,28,30,37],19],["2026-05-30",[4,6,10,21,33,39],32],["2026-05-27",[5,27,35,38,44,46],3],["2026-05-23",[3,16,27,30,36,42],1],["2026-05-20",[4,13,14,20,22,47],10],["2026-05-16",[5,34,36,41,44,45],10],["2026-05-13",[1,42,43,44,46,48],29],["2026-05-09",[13,15,21,28,34,40],45],["2026-05-06",[2,9,35,42,43,47],17],["2026-05-02",[10,14,19,28,38,44],40],["2026-04-29",[6,19,23,31,47,49],45],["2026-04-25",[14,23,25,28,33,39],32],["2026-04-22",[7,11,13,30,37,49],42],["2026-04-18",[27,30,32,35,37,45],7],["2026-04-15",[10,13,15,26,34,36],8],["2026-04-11",[4,22,28,29,39,41],46],["2026-04-08",[9,14,41,44,48,49],8],["2026-04-04",[10,21,24,30,36,38],41],["2026-04-01",[16,24,28,34,46,49],22],["2026-03-28",[10,11,25,35,37,42],36],["2026-03-25",[20,23,25,28,40,45],44],["2026-03-21",[2,16,18,37,39,41],47],["2026-03-18",[3,21,25,26,35,44],22],["2026-03-14",[9,15,16,20,38,45],10],["2026-03-11",[5,6,8,14,16,39],11],["2026-03-07",[16,20,32,42,43,46],31],["2026-03-04",[2,18,30,39,40,44],28],["2026-02-28",[15,18,24,36,39,40],9],["2026-02-25",[17,24,32,37,46,49],43],["2026-02-21",[3,9,30,33,37,43],49],["2026-02-18",[5,6,16,17,33,44],29],["2026-02-14",[1,4,15,29,35,44],27],["2026-02-11",[25,28,32,40,42,43],16],["2026-02-07",[16,23,30,43,46,48],10],["2026-02-04",[3,4,9,15,27,49],6],["2026-01-31",[1,7,21,33,41,47],43],["2026-01-28",[8,15,44,45,48,49],7],["2026-01-24",[9,13,15,28,41,49],43],["2026-01-21",[4,13,21,27,34,39],36],["2026-01-17",[10,12,15,33,34,45],8],["2026-01-14",[9,12,23,28,33,47],15],["2026-01-10",[16,19,26,31,47,49],46],["2026-01-07",[3,9,10,11,14,24],5],["2026-01-03",[3,12,16,21,22,41],37],["2025-12-31",[1,6,10,21,39,40],28],["2025-12-27",[2,8,23,28,29,36],13],["2025-12-24",[2,19,20,22,42,47],35],["2025-12-20",[13,22,24,28,29,46],16],["2025-12-17",[8,17,35,36,37,45],32],["2025-12-13",[13,14,21,23,26,49],41],["2025-12-10",[9,11,13,30,40,43],21],["2025-12-06",[9,11,15,38,39,44],21],["2025-12-03",[1,3,13,25,38,49],6],["2025-11-29",[5,6,9,29,42,45],2],["2025-11-26",[11,23,28,30,44,45],42],["2025-11-22",[11,14,19,24,45,48],39],["2025-11-19",[14,17,28,31,42,48],5],["2025-11-15",[1,5,8,25,42,47],44],["2025-11-12",[2,6,7,38,39,41],49],["2025-11-08",[12,15,16,21,29,47],35],["2025-11-05",[5,16,17,30,35,46],6],["2025-11-01",[21,22,27,33,34,44],13],["2025-10-29",[2,10,27,28,35,45],14],["2025-10-25",[6,8,19,39,43,49],46],["2025-10-22",[2,4,7,41,45,46],13],["2025-10-18",[9,17,21,39,41,48],28],["2025-10-15",[5,10,17,26,31,32],24],["2025-10-11",[5,23,25,40,41,43],34],["2025-10-08",[17,22,24,40,42,46],29],["2025-10-04",[24,31,37,41,45,46],16],["2025-10-01",[26,27,30,38,47,48],43],["2025-09-27",[1,7,15,19,36,40],47],["2025-09-24",[9,10,12,17,46,49],30],["2025-09-20",[7,9,19,34,39,44],38],["2025-09-17",[3,12,23,27,33,45],22],["2025-09-13",[13,21,23,33,35,45],1],["2025-09-10",[11,25,30,35,46,49],37],["2025-09-06",[12,25,26,38,39,41],16],["2025-09-03",[14,22,24,28,34,35],4],["2025-08-30",[3,5,6,11,36,38],48],["2025-08-27",[5,16,17,21,41,47],6],["2025-08-23",[3,10,12,14,36,41],1],["2025-08-20",[24,29,31,33,36,37],21],["2025-08-16",[7,18,23,35,48,49],19],["2025-08-13",[4,9,11,12,42,49],41],["2025-08-09",[15,17,21,22,38,45],26],["2025-08-06",[1,4,5,10,37,46],24],["2025-08-02",[7,11,23,29,44,46],42],["2025-07-30",[11,13,15,16,38,48],25],["2025-07-26",[5,8,13,26,44,49],47],["2025-07-23",[4,12,19,34,40,42],5],["2025-07-19",[2,7,22,33,35,44],3],["2025-07-16",[2,4,9,17,20,46],31],["2025-07-12",[2,12,25,26,27,36],24],["2025-07-09",[2,17,18,22,32,37],26],["2025-07-05",[3,6,15,33,39,42],18],["2025-07-02",[6,25,27,34,38,49],2],["2025-06-28",[2,3,14,17,44,48],8],["2025-06-25",[4,8,15,20,40,49],37],["2025-06-21",[14,15,17,38,40,49],23],["2025-06-18",[8,14,20,25,30,38],46],["2025-06-14",[5,8,20,28,35,38],46],["2025-06-11",[4,9,23,28,32,39],26],["2025-06-07",[2,10,12,21,36,41],33],["2025-06-04",[8,20,30,39,41,48],18],["2025-05-31",[2,4,11,26,34,37],24],["2025-05-28",[6,13,28,31,34,48],42],["2025-05-24",[4,8,18,27,28,31],48],["2025-05-21",[1,2,37,38,43,46],40],["2025-05-17",[7,9,20,34,38,46],14],["2025-05-14",[1,8,17,18,41,48],42],["2025-05-10",[5,12,17,19,40,47],29],["2025-05-07",[1,4,8,13,16,26],14],["2025-05-03",[12,22,25,30,36,41],14],["2025-04-30",[1,9,12,15,34,35],31],["2025-04-26",[18,22,28,32,38,44],20],["2025-04-23",[9,15,22,24,40,49],25],["2025-04-19",[1,7,31,35,46,49],29],["2025-04-16",[3,11,13,15,17,39],32],["2025-04-12",[17,20,23,36,40,42],34],["2025-04-09",[11,18,26,35,37,39],16],["2025-04-05",[2,14,23,29,39,42],15],["2025-04-02",[18,26,35,40,43,47],24],["2025-03-29",[14,23,24,27,34,42],43],["2025-03-26",[9,13,25,30,45,49],8],["2025-03-22",[1,3,13,16,26,32],21],["2025-03-19",[6,7,28,32,44,48],18],["2025-03-15",[19,31,32,37,38,39],34],["2025-03-12",[13,15,16,22,23,46],2],["2025-03-08",[2,3,13,27,36,48],15],["2025-03-05",[9,11,26,36,37,42],24],["2025-03-01",[15,19,25,33,40,42],13],["2025-02-26",[7,19,20,26,31,35],40],["2025-02-22",[7,13,29,39,47,48],26],["2025-02-19",[9,10,11,24,31,37],44],["2025-02-15",[8,10,31,37,43,49],34],["2025-02-12",[19,24,39,40,42,45],41],["2025-02-08",[7,17,22,26,27,32],46],["2025-02-05",[4,13,20,32,37,46],33],["2025-02-01",[2,28,29,30,36,49],35],["2025-01-29",[3,7,15,20,31,39],2],["2025-01-25",[1,14,19,27,32,40],37],["2025-01-22",[22,24,28,32,41,42],25],["2025-01-18",[8,13,16,18,31,43],1],["2025-01-15",[4,17,21,32,33,49],28],["2025-01-11",[3,9,18,25,43,45],31],["2025-01-08",[9,10,12,22,32,34],47],["2025-01-04",[2,5,9,19,24,44],10],["2025-01-01",[2,10,13,26,35,46],8]],"dmax":[["2026-12-08",[2,4,13,24,25,41,42],18],["2026-12-04",[20,22,24,36,38,44,45],5],["2026-12-01",[11,19,21,25,28,32,49],18],["2026-11-27",[5,9,10,20,25,34,45],32],["2026-11-24",[10,11,13,17,20,29,39],19],["2026-11-20",[6,8,20,33,40,44,47],41],["2026-11-17",[3,4,10,24,32,46,52],7],["2026-11-13",[4,9,15,25,27,44,47],29],["2026-11-10",[3,11,31,37,44,47,50],17],["2026-11-06",[10,23,32,43,46,48,51],30],["2026-11-03",[5,7,16,23,28,30,47],31],["2026-10-30",[6,19,23,24,30,35,51],2],["2026-10-27",[1,20,24,26,33,36,50],11],["2026-10-23",[8,21,23,28,30,39,47],17],["2026-10-20",[8,15,19,23,26,28,34],38],["2026-10-16",[1,11,13,36,41,43,51],52],["2026-10-13",[7,11,19,28,32,35,50],36],["2026-10-09",[6,10,19,25,29,39,50],36],["2026-10-06",[11,12,22,31,32,46,50],7],["2026-10-02",[2,4,20,23,25,41,47],26],["2026-09-29",[6,10,13,22,23,43,49],17],["2026-09-25",[8,24,38,41,43,50,52],7],["2026-09-22",[1,10,12,17,30,37,42],8],["2026-09-18",[6,8,11,14,30,39,41],47],["2026-09-15",[2,23,30,38,40,44,49],18],["2026-09-11",[1,38,41,44,45,49,51],47],["2026-09-08",[12,18,19,35,43,49,52],26],["2026-09-04",[11,12,17,34,45,48,52],31],["2026-09-01",[5,12,25,30,39,50,52],19],["2026-08-28",[1,7,8,10,41,42,48],29],["2026-08-25",[10,15,23,25,28,31,52],43],["2026-08-21",[1,4,15,18,24,25,51],13],["2026-08-18",[4,13,21,26,39,43,48],5],["2026-08-14",[13,29,36,39,46,49,50],1],["2026-08-11",[9,26,35,39,43,44,47],11],["2026-08-07",[6,11,23,31,35,43,48],9],["2026-08-04",[1,13,24,34,46,50,51],36],["2026-07-31",[3,28,32,37,40,44,47],23],["2026-07-28",[3,5,15,21,27,38,49],18],["2026-07-24",[5,7,8,22,30,36,37],2],["2026-07-21",[1,7,18,19,38,48,52],29],["2026-07-17",[8,12,13,32,40,41,52],38],["2026-07-14",[3,17,24,35,37,40,41],31],["2026-07-10",[15,17,18,21,28,32,46],38],["2026-07-07",[14,23,25,30,36,38,47],39],["2026-07-03",[9,18,32,39,41,44,50],15],["2026-06-30",[6,10,18,23,25,33,42],16],["2026-06-26",[5,6,16,30,33,43,51],35],["2026-06-23",[4,17,22,35,47,49,51],2],["2026-06-19",[5,13,21,33,41,42,51],10],["2026-06-16",[1,22,25,31,36,37,44],13],["2026-06-12",[1,12,28,35,41,42,52],20],["2026-06-09",[6,7,11,12,36,46,50],24],["2026-06-05",[11,16,27,34,40,47,49],26],["2026-06-02",[6,7,23,28,34,40,43],52],["2026-05-29",[3,14,15,40,45,48,49],43],["2026-05-26",[3,4,5,12,22,32,34],45],["2026-05-22",[11,22,31,36,42,47,48],44],["2026-05-19",[5,15,22,24,34,37,49],2],["2026-05-15",[7,10,18,32,42,43,50],45],["2026-05-12",[6,12,18,24,32,34,45],51],["2026-05-08",[2,6,8,33,35,43,44],21],["2026-05-05",[3,4,9,15,21,26,48],16],["2026-05-01",[9,13,15,25,27,35,52],39],["2026-04-28",[9,11,14,17,18,33,41],12],["2026-04-24",[11,14,26,31,36,39,43],6],["2026-04-21",[2,12,16,19,24,29,48],10],["2026-04-17",[7,12,29,38,39,44,52],35],["2026-04-14",[4,13,20,31,37,43,51],9],["2026-04-10",[1,11,16,20,28,32,45],50],["2026-04-07",[3,8,15,19,23,29,37],4],["2026-04-03",[2,4,6,25,38,44,47],34],["2026-03-31",[6,11,31,38,40,46,50],37],["2026-03-27",[5,34,37,38,48,49,50],9],["2026-03-24",[6,11,32,33,34,39,49],45],["2026-03-20",[2,14,25,31,36,41,47],13],["2026-03-17",[7,10,24,25,34,45,49],44],["2026-03-13",[6,7,23,25,29,30,38],31],["2026-03-10",[14,16,22,28,33,37,48],47],["2026-03-06",[3,6,12,21,28,35,41],47],["2026-03-03",[1,3,4,18,20,23,31],2],["2026-02-27",[7,9,22,24,34,36,37],19],["2026-02-24",[6,8,10,25,27,30,31],44],["2026-02-20",[15,16,29,31,32,45,49],25],["2026-02-17",[10,11,18,22,28,34,36],45],["2026-02-13",[3,13,26,36,41,42,43],37],["2026-02-10",[4,7,17,26,28,30,35],10],["2026-02-06",[6,23,25,29,40,45,48],33],["2026-02-03",[4,19,20,31,34,45,48],40],["2026-01-30",[30,34,38,43,44,46,49],47],["2026-01-27",[5,9,24,30,36,39,43],21],["2026-01-23",[3,9,13,16,18,27,29],2],["2026-01-20",[3,9,15,17,22,31,33],50],["2026-01-16",[6,9,13,41,43,45,48],34],["2026-01-13",[14,18,21,22,32,42,46],33],["2026-01-09",[9,21,26,31,34,36,43],46],["2026-01-06",[12,21,26,31,37,39,50],3],["2026-01-02",[5,9,11,22,30,41,43],49]]};
+const G={
+ '649':{name:'Lotto 6/49',max:49,n:6,draws:D.d649,odds:13983816,
+   counts:D.c649,total:4475,intro:'Lotto 6/49 since the first draw on June 12, 1982: all 4,475 draws. Tap any ball to add it to your picks.',
+   note:'Counts cover every draw, June 1982 to Dec 9, 2026.'},
+ 'max':{name:'Lotto Max',max:52,n:7,draws:D.dmax.filter(x=>x[0]>='2026-04-14'),allDraws:D.dmax,odds:133784560,
+   intro:'Lotto Max since April 14, 2026, when the game moved to 52 balls, so older draws don\'t compare. Tap any ball to add it to your picks.',
+   note:'Counts cover every 52-ball draw, Apr 14 to Dec 8, 2026.'}
+};
+const mx=G.max;mx.counts=Array(52).fill(0);mx.draws.forEach(d=>d[1].forEach(v=>mx.counts[v-1]++));mx.total=mx.draws.length;
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-CA');
+let game='649',mine=[],shown=20,mode='mix',lastLines=[];
+const ball=(v,c='',s='')=>`<span class="b ${c} ${s}">${v}</span>`;
+function heat(t){const stops=[[156,195,230],[243,239,230],[242,160,143],[200,55,30]];const x=t*3,i=Math.min(2,Math.floor(x)),f=x-i,a=stops[i],b=stops[i+1];const c=a.map((v,k)=>Math.round(v+(b[k]-v)*f));return `rgb(${c})`}
+function since(g){const s=[];for(let v=1;v<=g.max;v++){const i=(g.allDraws||g.draws).findIndex(d=>d[1].includes(v));s.push(i<0?null:i)}return s}
+function render(){
+ const g=G[game];
+ $('t649').setAttribute('aria-pressed',game==='649');$('tmax').setAttribute('aria-pressed',game==='max');
+ $('intro').textContent=g.intro;$('gridNote').textContent=g.note;
+ const c=g.counts,lo=Math.min(...c),hi=Math.max(...c);
+ const avg=g.total*g.n/g.max;
+ $('facts').innerHTML=[[fmt(g.total),'draws counted'],[fmt(g.total*g.n),'numbers drawn'],['1 in '+fmt(g.odds),'jackpot odds per line']].map(f=>`<div><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+ $('grid').innerHTML=c.map((n,i)=>`<button class="cell" data-v="${i+1}" aria-pressed="${mine.includes(i+1)}" aria-label="Number ${i+1}, drawn ${n} times"><span class="b" style="background:${heat((n-lo)/(hi-lo||1))}">${i+1}</span><small>${fmt(n)}×</small></button>`).join('');
+ const order=c.map((n,i)=>[i+1,n]).sort((a,b)=>b[1]-a[1]);
+ const list=(arr,lab)=>arr.map(([v,n])=>`<div>${ball(v,'','s')}<span class="bar"><i style="width:${Math.round(n/hi*100)}%"></i></span><span>${lab(n)}</span></div>`).join('');
+ $('hot').innerHTML=list(order.slice(0,6),n=>fmt(n)+'×');
+ $('cold').innerHTML=list(order.slice(-6).reverse(),n=>fmt(n)+'×');
+ const s=since(g),due=s.map((d,i)=>[i+1,d]).filter(x=>x[1]!==null).sort((a,b)=>b[1]-a[1]).slice(0,6),dm=due[0]?due[0][1]:1;
+ $('due').innerHTML=due.map(([v,d])=>`<div>${ball(v,'','s')}<span class="bar"><i style="width:${Math.round(d/dm*100)}%"></i></span><span>${d} draws</span></div>`).join('');
+ $('modes').innerHTML=[['mix','Mix of hot & cold'],['hot','Favour hot'],['cold','Favour cold'],['due','Favour overdue'],['rand','Pure random']].map(m=>`<button data-m="${m[0]}" aria-pressed="${mode===m[0]}">${m[1]}</button>`).join('');
+ $('gen').textContent=`Make 3 lines of ${g.n}`;
+ const hd=(g.allDraws||g.draws);
+ $('checkNote').textContent=`Pick ${g.n} numbers in the grid above (or Quick pick), then see how they'd have done in the ${hd.length} draws since ${hd[hd.length-1][0]}.`;
+ renderMine();renderLines();renderDraws();$('result').innerHTML='';
+ $('odds').textContent=`For ${g.name}, one line matches the jackpot about 1 time in ${fmt(g.odds)}.`;
+}
+function renderMine(){const g=G[game];$('mine').innerHTML=mine.length?mine.slice().sort((a,b)=>a-b).map(v=>ball(v,'r')).join(''):`<span class="mute">No numbers picked yet (0 of ${g.n}).</span>`}
+function renderDraws(){const g=G[game],hd=g.allDraws||g.draws;$('draws').innerHTML=hd.slice(0,shown).map(d=>`<div><time>${d[0]}</time>${d[1].map(v=>ball(v,mine.includes(v)?'k':'','s')).join('')}${ball(d[2],'r','s')}</div>`).join('');$('more').hidden=shown>=hd.length}
+function renderLines(){$('lines').innerHTML=lastLines.map(l=>`<div class="row">${l.map(v=>ball(v,'r')).join('')}</div>`).join('')}
+function weights(){const g=G[game],c=g.counts,lo=Math.min(...c),hi=Math.max(...c),s=since(g);
+ return c.map((n,i)=>{const t=(n-lo)/(hi-lo||1);
+  if(mode==='hot')return .2+t*t*3; if(mode==='cold')return .2+(1-t)*(1-t)*3;
+  if(mode==='due'){const d=s[i]??0;return .3+d} return 1})}
+function pick(){const g=G[game],w=weights(),out=[];
+ if(mode==='mix'){const order=g.counts.map((n,i)=>i+1).sort((a,b)=>g.counts[b-1]-g.counts[a-1]),third=Math.floor(g.max/3),hot=order.slice(0,third),cold=order.slice(-third),mid=order.slice(third,-third);
+  const take=(arr,k)=>{arr=arr.filter(v=>!out.includes(v));for(let j=0;j<k&&arr.length;j++){out.push(arr.splice(Math.floor(Math.random()*arr.length),1)[0])}};
+  const h=Math.ceil(g.n/3);take(hot,h);take(cold,h);take(mid,g.n-out.length);return out.sort((a,b)=>a-b)}
+ const pool=w.map((x,i)=>[i+1,x]);
+ while(out.length<g.n){const tot=pool.reduce((s,p)=>s+p[1],0);let r=Math.random()*tot;for(let k=0;k<pool.length;k++){r-=pool[k][1];if(r<=0){out.push(pool.splice(k,1)[0][0]);break}}}
+ return out.sort((a,b)=>a-b)}
+function check(){const g=G[game];
+ if(mine.length!==g.n){$('result').innerHTML=`<p class="mute">Pick exactly ${g.n} numbers first (you have ${mine.length}).</p>`;return}
+ const hd=g.allDraws||g.draws;
+ const r=hd.map(d=>({d,m:d[1].filter(v=>mine.includes(v)).length,b:mine.includes(d[2])})).sort((a,b)=>b.m-a.m||b.b-a.b||(a.d[0]<b.d[0]?1:-1));
+ const tally={};r.forEach(x=>tally[x.m]=(tally[x.m]||0)+1);
+ const best=r[0].m;
+ const sum=Object.keys(tally).sort((a,b)=>b-a).map(k=>`${tally[k]}× matched ${k}`).join(' · ');
+ const all=g.counts?mine.reduce((s,v)=>s+g.counts[v-1],0):0;
+ $('result').innerHTML=`<p><b>Best: ${best} of ${g.n}</b> in ${hd.length} draws. ${sum}.</p><p class="mute">Your numbers have come up ${fmt(all)} times in the ${fmt(g.total)} draws counted above.</p>`+
+  r.slice(0,5).map(x=>`<div class="hit"><time>${x.d[0]}</time>${x.d[1].map(v=>ball(v,mine.includes(v)?'k':'','s')).join('')}${ball(x.d[2],'r','s')}<span class="mute">${x.m} match${x.m===1?'':'es'}${x.b?' + bonus':''}</span></div>`).join('');
+ renderDraws()}
+$('t649').onclick=()=>{game='649';mine=[];lastLines=[];shown=20;render()};
+$('tmax').onclick=()=>{game='max';mine=[];lastLines=[];shown=20;render()};
+$('grid').onclick=e=>{const b=e.target.closest('.cell');if(!b)return;const v=+b.dataset.v,g=G[game];
+ if(mine.includes(v))mine=mine.filter(x=>x!==v);else if(mine.length<g.n)mine.push(v);else return;
+ b.setAttribute('aria-pressed',mine.includes(v));renderMine();renderDraws()};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+$('gen').onclick=()=>{lastLines=[pick(),pick(),pick()];renderLines();$('copied').textContent=''};
+$('copy').onclick=async()=>{if(!lastLines.length)return;try{await navigator.clipboard.writeText(G[game].name+'\n'+lastLines.map(l=>l.join(' ')).join('\n'));$('copied').textContent='Copied'}catch(e){$('copied').textContent='Copy not allowed here'}};
+$('check').onclick=check;
+$('clear').onclick=()=>{mine=[];render()};
+$('lucky').onclick=()=>{const m=mode;mode='rand';mine=pick();mode=m;render()};
+$('more').onclick=()=>{shown+=40;renderDraws()};
+render();
+}
+</script></body></html>
