@@ -1,5 +1,13 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c8371e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lotto">
 <title>Canadian lotto number app</title>
 <meta name="claude:search" content="A Canadian lottery number tool for Lotto 6/49 and Lotto Max. It shows how often every number has been drawn as a grid of coloured lotto balls, lists hot, cold and overdue numbers, makes number picks, and checks your own numbers against past draws. Like a lottery statistics and quick pick app.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -7,7 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#efebe5);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d3cec6,#3a3530);--mute:light-dark(#5f5850,#a89f94);--red:#c8371e;--ball:light-dark(#f4f1ec,#2c2824)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2{line-height:1.05;margin:0}h2{font-size:26px;margin-bottom:12px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
 button,input{font:inherit}button{cursor:pointer;min-height:44px;border-radius:999px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);padding:0 18px;font-weight:600}
@@ -19,7 +27,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--red);color:#fff;padding:22px 0 26px}
+header{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top)) env(safe-area-inset-right) 26px env(safe-area-inset-left)}
 header h1{font-size:clamp(32px,6vw,50px);font-weight:800}
 header p{margin:8px 0 16px;max-width:62ch}
 .tabs{display:flex;gap:8px;flex-wrap:wrap}
@@ -107,7 +115,7 @@ header p{margin:8px 0 16px;max-width:62ch}
 </div></div></section>
 
 <style>
-footer{background:var(--ink);color:var(--bg);padding:24px 0 34px}
+footer{background:var(--ink);color:var(--bg);padding:24px env(safe-area-inset-right) calc(34px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
 footer p{max-width:72ch;margin:0 0 10px}
 footer a{color:inherit}
 </style>
@@ -192,5 +200,6 @@ $('clear').onclick=()=>{mine=[];render()};
 $('lucky').onclick=()=>{const m=mode;mode='rand';mine=pick();mode=m;render()};
 $('more').onclick=()=>{shown+=40;renderDraws()};
 render();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')&&!location.hostname.endsWith('claudeusercontent.com'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script></body></html>

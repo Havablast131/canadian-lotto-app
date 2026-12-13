@@ -14,3 +14,12 @@ Data from ca.lottonumbers.com. Always confirm tickets with your lottery retailer
 ## Run it
 
 Open `index.html` in any browser, or turn on GitHub Pages (Settings → Pages → Source: GitHub Actions) and the included workflow publishes it.
+
+## On your phone
+
+Open https://havablast131.github.io/canadian-lotto-app/ and add it to your home screen:
+
+- **iPhone (Safari):** Share button → Add to Home Screen
+- **Android (Chrome):** ⋮ menu → Add to Home screen / Install app
+
+It opens full screen like an app and keeps working with no internet after the first visit.
